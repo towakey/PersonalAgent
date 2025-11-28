@@ -86,6 +86,29 @@ if ($path === '/') {
     require BASE_PATH . '/templates/dashboard.php';
 } elseif ($path === '/settings') {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        // Handle JSON File Upload
+        if (isset($_FILES['settings_json']) && $_FILES['settings_json']['error'] === UPLOAD_ERR_OK) {
+            $jsonContent = file_get_contents($_FILES['settings_json']['tmp_name']);
+            $settings = json_decode($jsonContent, true);
+
+            if (json_last_error() === JSON_ERROR_NONE && is_array($settings)) {
+                $count = 0;
+                foreach ($settings as $key => $value) {
+                    // Basic validation: ensure key is string and value is string/numeric
+                    if (is_string($key) && (is_string($value) || is_numeric($value))) {
+                        \App\Core\Settings::set($key, (string)$value);
+                        $count++;
+                    }
+                }
+                \App\Core\Logger::log($user['id'], 'SETTINGS_IMPORT', "Imported $count settings from JSON");
+            } else {
+                // Ideally show an error message, but for now just log it
+                \App\Core\Logger::log($user['id'], 'SETTINGS_IMPORT_ERROR', 'Invalid JSON file');
+            }
+            header("Location: $baseUrl/settings");
+            exit;
+        }
+
         foreach ($_POST as $key => $value) {
             \App\Core\Settings::set($key, $value);
         }

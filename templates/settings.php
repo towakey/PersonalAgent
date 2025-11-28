@@ -60,6 +60,23 @@
                     </div>
                 </div>
 
+                <!-- Import Settings -->
+                <div class="widget" style="margin-bottom: 20px;">
+                    <div class="widget-header">
+                        <h3>Import Settings</h3>
+                    </div>
+                    <form method="POST" action="<?= $baseUrl ?>/settings" enctype="multipart/form-data">
+                        <div class="form-group">
+                            <label>Upload JSON File</label>
+                            <input type="file" name="settings_json" accept=".json" required>
+                            <p style="font-size: 0.8em; color: #aaa; margin-top: 5px;">
+                                Upload a JSON file containing API settings. Keys should match the field names below (e.g., "twitter_consumer_key").
+                            </p>
+                        </div>
+                        <button type="submit" class="btn-primary" style="margin-top: 10px;">Import</button>
+                    </form>
+                </div>
+
                 <form method="POST" action="<?= $baseUrl ?>/settings">
                     <div class="widget">
                         <div class="widget-header">
