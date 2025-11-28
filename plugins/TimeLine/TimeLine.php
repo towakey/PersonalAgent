@@ -17,7 +17,62 @@ class TimeLine implements PluginInterface {
 
     public function renderWidget(): string {
         $tweets = $this->getTweets();
-        $html = '<div class="timeline-widget">';
+        $uniqueId = 'timeline-' . uniqid();
+        
+        $html = '<div class="timeline-widget" id="' . $uniqueId . '">';
+        $html .= '<div class="timeline-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">';
+        $html .= '<span>Latest Tweets</span>';
+        $html .= '<button class="refresh-btn" onclick="refreshTimeline(\'' . $uniqueId . '\')" style="background: none; border: none; cursor: pointer; color: #666;"><i class="fas fa-sync-alt"></i></button>';
+        $html .= '</div>';
+        
+        $html .= '<div class="timeline-content">';
+        $html .= $this->renderTweetList($tweets);
+        $html .= '</div>';
+        
+        $html .= '<script>
+            function refreshTimeline(widgetId) {
+                const widget = document.getElementById(widgetId);
+                const btn = widget.querySelector(".refresh-btn i");
+                const content = widget.querySelector(".timeline-content");
+                
+                btn.classList.add("fa-spin");
+                
+                const formData = new FormData();
+                formData.append("action", "refresh");
+                
+                fetch(APP_BASE_URL + "/api/plugin/TimeLine/refresh", {
+                    method: "POST",
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.html) {
+                        content.innerHTML = data.html;
+                    } else if (data.error) {
+                        console.error("Timeline Error:", data.error);
+                    }
+                })
+                .catch(error => console.error("Error:", error))
+                .finally(() => {
+                    btn.classList.remove("fa-spin");
+                });
+            }
+        </script>';
+        
+        $html .= '</div>';
+        return $html;
+    }
+
+    public function handleAjax(string $action, array $postData, array $user): void {
+        if ($action === 'refresh') {
+            $tweets = $this->getTweets();
+            echo json_encode(['html' => $this->renderTweetList($tweets)]);
+            exit;
+        }
+    }
+
+    private function renderTweetList(array $tweets): string {
+        $html = '';
         if (empty($tweets)) {
             $html .= '<p>No tweets found or API not configured.</p>';
         } else {
@@ -30,7 +85,6 @@ class TimeLine implements PluginInterface {
             }
             $html .= '</ul>';
         }
-        $html .= '</div>';
         return $html;
     }
 
